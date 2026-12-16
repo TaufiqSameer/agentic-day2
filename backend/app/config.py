@@ -43,7 +43,7 @@ def _float_env(name: str, default: float, *, minimum: float = 0.01) -> float:
 class Settings:
     provider: str = "mock"
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     mock_script: str = "echo"
     database_url: str = "sqlite:///./agentshield.db"
     max_input_length: int = 4000
@@ -66,7 +66,7 @@ class Settings:
         return cls(
             provider=provider,
             gemini_api_key=os.getenv("GEMINI_API_KEY", "").strip(),
-            gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip(),
+            gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip(),
             mock_script=os.getenv("MOCK_SCRIPT", "echo").strip().casefold(),
             database_url=os.getenv("DATABASE_URL", "sqlite:///./agentshield.db"),
             max_input_length=_int_env("MAX_INPUT_LENGTH", 4000),

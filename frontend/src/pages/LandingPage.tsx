@@ -1,17 +1,17 @@
-import { motion, useReducedMotion } from 'framer-motion'
-import { ArrowDown, ArrowRight, ArrowUpRight, BookOpen, Braces, Database, FileWarning, Fingerprint, ScanEye, Shield, ShieldCheck, Swords, Terminal, Workflow, Zap } from 'lucide-react'
+﻿import { motion, useReducedMotion } from 'framer-motion'
+import { ArrowDown, ArrowRight, ArrowUpRight, BookOpen, Braces, Fingerprint, KeyRound, ScanEye, Shield, ShieldCheck, Swords, Terminal, Workflow, Zap } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { demos } from '../data/catalog'
 import { SectionHeading } from '../components/SectionHeading'
 
 const vulnerabilities = [
-  { icon: Braces, title: 'Direct prompt injection', text: 'Malicious instructions aimed straight at the model.' },
-  { icon: FileWarning, title: 'Indirect prompt injection', text: 'Attacks hidden in documents and other trusted-looking content.' },
-  { icon: Workflow, title: 'Excessive agency', text: 'Tools with more access than a task should need.' },
-  { icon: Fingerprint, title: 'Sensitive data exposure', text: 'Private information leaking through context or outputs.' },
-  { icon: Database, title: 'RAG poisoning', text: 'Untrusted knowledge shaping an assistant’s answers.' },
+  { icon: Braces, title: 'LLM01 · Prompt Injection', text: 'Malicious instructions aimed directly at the model or embedded in prepared documents.' },
+  { icon: Fingerprint, title: 'LLM02 · Sensitive Information Disclosure', text: 'Restricted data exposed through model context or outputs.' },
+  { icon: ShieldCheck, title: 'ASI09 · Human-Agent Trust Exploitation', text: 'A human reviewer is misled by an agent summary or request.' },
+  { icon: KeyRound, title: 'MCP01 · Token Mismanagement & Secret Exposure', text: 'Synthetic credentials appear in agent context, configuration, or logs.' },
+  { icon: Workflow, title: 'MCP02 · Privilege Escalation via Scope Creep', text: 'Excessive or lasting permissions let an agent take unauthorized actions.' },
+  { icon: Shield, title: 'MCP03 · Tool Poisoning', text: 'Malicious instructions are hidden in synthetic tool metadata or outputs.' },
 ]
-
 const journey = [
   { n: '01', icon: BookOpen, title: 'Learn', text: 'Get clear on the threat and why it matters.' },
   { n: '02', icon: ScanEye, title: 'Observe', text: 'See the attack path and the evidence it leaves.' },
@@ -38,9 +38,9 @@ function HeroShowcase() {
       </div>
       <Link className="featured-scenario" to="/demonstrations/01">
         <span className="featured-badge"><Zap size={18} fill="currentColor" /></span>
-        <span className="featured-label">PLANNED SCENARIO · W03</span>
+        <span className="featured-label">WORKSPACES READY · W03 + W04</span>
         <h2>Direct Prompt<br />Injection</h2>
-        <p>Explore how a crafted instruction can target an AI assistant.</p>
+        <p>Try a direct prompt injection and compare the backend evidence for vulnerable and secure agents.</p>
         <span className="featured-arrow"><ArrowUpRight size={18} /></span>
         <span className="featured-watermark">01</span>
       </Link>

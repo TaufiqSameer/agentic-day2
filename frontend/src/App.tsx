@@ -4,6 +4,11 @@ import { Navbar } from './components/Navbar'
 import { ChallengesPage } from './pages/ChallengesPage'
 import { AgentLabPage } from './pages/AgentLabPage'
 import { DemonstrationsPage } from './pages/DemonstrationsPage'
+import { DirectPromptInjectionPage } from './pages/DirectPromptInjectionPage'
+import { ScopeCreepPage } from './pages/ScopeCreepPage'
+import { W05DemoWorkspace } from './pages/W05DemoWorkspace'
+import { ToolPoisoningPage } from './pages/ToolPoisoningPage'
+import { HumanReviewPage } from './pages/HumanReviewPage'
 import { LandingPage } from './pages/LandingPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { LeaderboardPage, ResourcesPage } from './pages/UpcomingPage'
@@ -18,6 +23,12 @@ export default function App() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/lab" element={<AgentLabPage />} />
           <Route path="/demonstrations" element={<DemonstrationsPage />} />
+          <Route path="/demonstrations/01" element={<DirectPromptInjectionPage />} />
+          <Route path="/demonstrations/02" element={<W05DemoWorkspace demo="02" />} />
+          <Route path="/demonstrations/03" element={<ScopeCreepPage />} />
+          <Route path="/demonstrations/04" element={<W05DemoWorkspace demo="04" />} />
+          <Route path="/demonstrations/05" element={<ToolPoisoningPage />} />
+          <Route path="/demonstrations/06" element={<HumanReviewPage />} />
           <Route path="/demonstrations/:id" element={<UnavailableDetailPage kind="demonstration" />} />
           <Route path="/challenges" element={<ChallengesPage />} />
           <Route path="/challenges/:id" element={<UnavailableDetailPage kind="challenge" />} />

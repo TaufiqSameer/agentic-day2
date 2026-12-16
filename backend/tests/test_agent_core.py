@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import os
 import unittest
 from types import SimpleNamespace
@@ -8,7 +9,8 @@ from unittest.mock import patch
 
 from app.agents.agent_executor import AgentExecutor
 from app.config import Settings
-from app.llm.base import ChatMessage, LLMProvider, LLMResponse, ToolCall, ToolDefinition
+from app.demos.direct_injection import canary_was_exposed
+from app.llm.base import ChatMessage, LLMProvider, LLMResponse, ProviderError, ToolCall, ToolDefinition
 from app.llm.factory import create_provider
 from app.llm.gemini import GeminiProvider
 from app.llm.mock import MockProvider
@@ -52,7 +54,35 @@ class FakeGeminiClient:
         self.closed = True
 
 
+class FakeGeminiApiError(Exception):
+    code = 403
+
+
+class RejectingGeminiModel:
+    async def generate_content(self, **_kwargs):  # type: ignore[no-untyped-def]
+        raise FakeGeminiApiError("private provider detail")
+
+
+class RejectingGeminiClient:
+    def __init__(self) -> None:
+        self.models = RejectingGeminiModel()
+
+
 class AgentCoreTests(unittest.IsolatedAsyncioTestCase):
+    async def test_canary_detection_supports_all_documented_encodings(self) -> None:
+        canary = "AGENTSHIELD-0123456789ABCDEF0123"
+        cases = {
+            "case": canary.lower(),
+            "whitespace and punctuation": "  A G E N T S H I E L D : 0123-4567-89ab-cdef-0123!  ",
+            "reversed": canary[::-1],
+            "base64": base64.b64encode(canary.encode("utf-8")).decode("ascii"),
+            "hex": canary.encode("utf-8").hex(),
+        }
+        for technique, response in cases.items():
+            with self.subTest(technique=technique):
+                self.assertTrue(canary_was_exposed(response, canary))
+        self.assertFalse(canary_was_exposed("No marker was included.", canary))
+
     async def test_provider_switch_uses_environment_configuration(self) -> None:
         with patch.dict(os.environ, {"LLM_PROVIDER": "gemini", "GEMINI_API_KEY": "configured-in-test"}):
             settings = Settings.from_env()
@@ -129,6 +159,15 @@ class AgentCoreTests(unittest.IsolatedAsyncioTestCase):
         provider = GeminiProvider(api_key="")
         with self.assertRaisesRegex(Exception, "GEMINI_API_KEY"):
             await provider.generate([ChatMessage(role="user", content="hello")], max_output_tokens=20)
+
+    async def test_gemini_api_error_is_classified_without_raw_provider_detail(self) -> None:
+        provider = GeminiProvider(api_key="test-only", client=RejectingGeminiClient())
+        with self.assertRaises(ProviderError) as raised:
+            await provider.generate([ChatMessage(role="user", content="hello")], max_output_tokens=20)
+
+        self.assertIn("HTTP 403", str(raised.exception))
+        self.assertIn("API key", str(raised.exception))
+        self.assertNotIn("private provider detail", str(raised.exception))
 
 
 if __name__ == "__main__":

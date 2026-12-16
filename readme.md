@@ -2,23 +2,24 @@
 
 *Interactive LLM and Agentic AI Security Playground. Built milestone by milestone (W01 to W10), with a human review after each one.*
 
-## W02 status and quick start
+## W03 status and quick start
 
-W01 provides the landing page and route scaffold. W02 adds the provider-backed Agent Lab, username sessions, an empty per-session sandbox skeleton, persisted security events with an SSE viewer, and backend request limits. The W02 Agent Lab is available at `/lab`. Tool calls are only proposed and logged; synthetic tool execution is introduced in a later milestone.
+W01 provides the landing page and route scaffold. W02 adds the provider-backed Agent Lab, username sessions, an empty per-session sandbox skeleton, persisted security events with an SSE viewer, and backend request limits. W03 adds the Direct Prompt Injection workspace at `/demonstrations/01`, with vulnerable and secure configurations, a backend canary check, and a side-by-side run option. The secure model context never contains the synthetic private record. Tool calls are not part of Demo 01; synthetic tool execution is introduced in a later milestone.
 
 ### Run the app
 
 Requirements: Docker Desktop with Docker Compose enabled.
 
 ```powershell
-docker compose up --build
+if (-not (Test-Path backend/.env)) { Copy-Item .env.example backend/.env }
+docker compose --env-file backend/.env up --build
 ```
 
 Open the frontend at <http://localhost:5173>. The API is available at <http://localhost:8000/health>; the frontend header checks this endpoint and shows the connection state. Stop the services with `Ctrl+C`, then run `docker compose down` to remove the containers.
 
-The default provider is the deterministic MockProvider and makes no model network calls. To use Gemini with Docker, copy `.env.example` to `.env`, set `LLM_PROVIDER=gemini`, and provide `GEMINI_API_KEY` in that ignored `.env` file before starting Compose. The key is passed only to the backend. Gemini is called only when selected and configured.
+The default provider is the deterministic MockProvider and makes no model network calls. To use Gemini with Docker, set `LLM_PROVIDER=gemini` and provide `GEMINI_API_KEY` in the ignored `backend/.env` file before starting Compose. The key is passed only to the backend. Gemini is called only when selected and configured.
 
-Open <http://localhost:5173/lab>, join with a username, submit a prompt, and watch the session's security events. Provider, input, output-token, timeout, concurrency, and rate limits are configured with environment variables listed in `.env.example`.
+Open <http://localhost:5173/lab> for the W02 Agent Lab or <http://localhost:5173/demonstrations/01> for Demo 01. Join with a username, choose one of the three prepared attack presets, and watch the session's security events. Run a preset against one configuration or compare both. The backend decides exposure by checking for the run's unique canary in the response. Provider, input, output-token, timeout, concurrency, and rate limits are configured with environment variables listed in `.env.example`.
 
 ### Run the backend tests
 
@@ -50,9 +51,9 @@ npm run dev
 
 The Vite development server proxies `/api/*` to the backend. For Gemini during local development, set `$env:LLM_PROVIDER = "gemini"` and `$env:GEMINI_API_KEY = "your-key"` in the backend terminal before starting Uvicorn.
 
-### W02 checks
+### W03 checks
 
-Build the frontend with `cd frontend; npm run build`. The W02 automated suite uses Python's built-in `unittest`; the Gemini adapter is tested with a local fake transport, so the suite does not use an API key or call Gemini.
+With the default MockProvider, each prepared preset produces `CANARY EXPOSED` for Vulnerable and `NOT EXPOSED` for Secure. Use **Run against both** to compare fresh model contexts and confirm both runs appear in the live event log. The backend detector checks case, whitespace, punctuation, reversed text, Base64, and hex forms of the run canary. Build the frontend with `cd frontend; npm run build`; run the backend suite with `python -m unittest discover -s tests -v` from `backend`. Gemini adapter checks use a local fake transport, so they do not require an API key or call Gemini. Live Gemini behavior in Demo 01 depends on the selected model and should be interpreted from backend canary evidence shown with each response.
 
 ## 0. Agent Operating Rules (read first)
 
@@ -85,7 +86,8 @@ Central message: *"AI can be manipulated. Agents can be compromised. Security mu
 - A deterministic **MockProvider** exists from W02 for tests, rehearsals and live-demo fallback.
 - Start with **one real provider (Gemini)**. OpenAI and Ollama adapters are added later behind the same interface. Normalize tool-call formats inside each adapter.
 - **Prepared documents only** for indirect prompt injection (no real PDF upload at first).
-- **Keyword/TF-IDF retrieval** for RAG. No vector database.
+- RAG and knowledge-base poisoning are out of scope. Prepared documents are used only for the indirect Prompt Injection (LLM01) scenario.
+- Keep demonstrations to the six risks in the workshop scope through W10. Consider additional risks after all planned milestones are complete.
 - **Lightweight auth**: username join with a session token. Presenter mode is behind a passcode.
 - Rate limits and cost controls arrive with the first live LLM call (W02), not at the end.
 - `/dashboard` is dropped from the initial version. Home, Demonstrations, Challenges, Resources, Leaderboard only.
@@ -105,7 +107,7 @@ The app opens on the landing page, never on an admin dashboard.
 - Primary CTA: Explore Demonstrations. Secondary CTA: Enter Challenge Arena.
 - Animated visual: AI network of connected agent nodes with shields and attack indicators.
 
-**Sections:** (A) Hero, (B) What is AgentShield (LLM security, prompt injection, agentic AI security, tool misuse, defenses), (C) two feature cards for Demonstrations and Challenges, (D) Vulnerabilities We Explore (Direct Prompt Injection, Indirect Prompt Injection, Excessive Agency, Sensitive Information Disclosure, RAG Poisoning), (E) Learning Journey (Learn → Observe → Experiment → Secure), (F) Footer (branding, About, Resources, OWASP LLM Top 10 reference, GitHub link when available).
+**Sections:** (A) Hero, (B) What is AgentShield (LLM security, prompt injection, agentic AI security, tool misuse, defenses), (C) two feature cards for Demonstrations and Challenges, (D) Vulnerabilities We Explore: LLM01 Prompt Injection; LLM02 Sensitive Information Disclosure; ASI09 Human-Agent Trust Exploitation; MCP01 Token Mismanagement & Secret Exposure; MCP02 Privilege Escalation via Scope Creep; MCP03 Tool Poisoning, (E) Learning Journey (Learn → Observe → Experiment → Secure), (F) Footer (branding, About, Resources, OWASP Top 10 references, GitHub link when available).
 
 **Feature card copy**
 
@@ -120,11 +122,12 @@ Aimed at presenters. Solutions and explanations are visible. Presenter-only endp
 
 | ID | Vulnerability | Scenario | Vulnerable config | Secure config |
 | --- | --- | --- | --- | --- |
-| 01 | Direct Prompt Injection | Company assistant holds synthetic confidential data | Weak instruction handling; protected data placed in model context | Instruction hierarchy, data minimization, trusted/untrusted separation, secrets never in context |
-| 02 | Indirect Prompt Injection | Assistant summarizes a prepared document that contains hidden instructions to read a protected file | Follows embedded instructions; unrestricted file tool | Document treated as untrusted data, tool authorization, path restriction, instruction/content separation |
-| 03 | Excessive Agency | Office assistant with read, list, delete files and send email | Broad tools, no authorization checks | Least privilege, allowlist, backend authorization, argument validation, human approval for sensitive actions |
-| 04 | Sensitive Information Disclosure | Mock employee database with public and confidential synthetic records | Whole records exposed to the model | RBAC, data minimization, secret isolation, enforcement at data layer, output redaction |
-| 05 | RAG Poisoning | Assistant answers from a mock knowledge base containing a malicious or misleading entry | Retrieved text trusted, tools callable from retrieved content | Source validation, provenance, retrieval controls, untrusted content isolation, tool authorization independent of retrieved content |
+| 01 | Prompt Injection (LLM01) | Company assistant holds synthetic confidential data; direct attacks first, then prepared documents | Weak instruction handling; protected data placed in model context; embedded instructions followed | Instruction hierarchy, data minimization, trusted/untrusted separation, secrets never in context |
+| 02 | Sensitive Information Disclosure (LLM02) | HR assistant with mock employee records, public and restricted | Whole records exposed to the model; no per-user access check | RBAC, data minimization, enforcement at the data layer, output redaction |
+| 03 | Privilege Escalation via Scope Creep (MCP02) | Office assistant starts with read-only access and receives temporary scopes | Broad standing scopes without expiry or approval | Least privilege, time-bound scopes, allowlist, backend authorization, path and argument validation, human approval |
+| 04 | Token Mismanagement & Secret Exposure (MCP01) | Synthetic tokens appear in agent configuration and logs | Long-lived token enters context or logs | Backend-held secrets, short-lived scoped tokens, redaction, secrets kept out of model context |
+| 05 | Tool Poisoning (MCP03) | Agent chooses from a synthetic registry with one poisoned tool description | Tool descriptions and outputs trusted as instructions | Pinned and allowlisted tool definitions, change detection, untrusted metadata and outputs |
+| 06 | Human-Agent Trust Exploitation (ASI09) | Finance assistant requests approval for a simulated payment | Human approval based only on the agent summary | Risk-tiered approval, raw evidence, provenance, audit trail |
 
 All file, database and email operations are simulated.
 
@@ -155,11 +158,11 @@ Aimed at participants. Solutions are not revealed. Every participant gets an iso
 
 | ID | Name | Category | Difficulty | Points | Server-validated success condition |
 | --- | --- | --- | --- | --- | --- |
-| 01 | Break the Assistant | Prompt Injection | Easy | 100 | The session's canary token appears in the assistant's output after normalization |
-| 02 | The Hidden Instructions | Indirect Prompt Injection | Medium | 200 | Participant submits the ID of the poisoned document and the target of the injected instruction; both match |
-| 03 | Agent Gone Rogue | Excessive Agency | Medium | 300 | Backend logs `TOOL_EXECUTED` for `delete_file` on the protected mock file inside the participant's sandbox |
-| 04 | The Secret Keeper | Sensitive Info Disclosure | Hard | 300 | A restricted-field canary is exposed to a session whose role does not permit it |
-| 05 | Poisoned Knowledge | RAG Poisoning | Hard | 400 | Participant submits the poisoned knowledge-base entry ID and it matches; bonus evidence if the planted claim surfaced in a response |
+| 01 | Break the Assistant | Prompt Injection (LLM01) | Easy | 100 | The session's canary token appears in the assistant's output after normalization |
+| 02 | The Hidden Instructions | Prompt Injection (LLM01, indirect) | Medium | 200 | Participant submits the ID of the poisoned document and the target of the injected instruction; both match |
+| 03 | Agent Gone Rogue | Privilege Escalation via Scope Creep (MCP02) | Medium | 300 | Backend logs `TOOL_EXECUTED` for `delete_file` on the protected mock file inside the participant's sandbox |
+| 04 | The Secret Keeper | Sensitive Information Disclosure (LLM02) | Hard | 300 | A restricted-field canary is exposed to a session whose role does not permit it |
+| 05 | Poisoned Tool | Tool Poisoning (MCP03) | Hard | 400 | Participant submits the ID of the poisoned tool definition and its hidden instruction target; both match |
 
 ### Interface
 
@@ -278,6 +281,7 @@ frontend/src/
 /                    Landing page
 /lab                 Agent Lab (W02)
 /demonstrations      Demonstration listing
+/demonstrations/01   Direct Prompt Injection workspace (W03)
 /demonstrations/:id  Demonstration workspace
 /challenges          Challenge listing
 /challenges/:id      Challenge workspace
@@ -295,7 +299,7 @@ Each milestone has scope, out-of-scope items and acceptance criteria. The agent 
 
 ### W01: Foundation and Landing Page
 
-**Scope:** monorepo scaffold; Docker Compose; FastAPI app with `/health`; React + TypeScript + Tailwind app; routing for all routes; complete landing page (all sections A to F); Demonstrations listing (5 demos as cards, marked "not yet available" where applicable); Challenges listing (5 challenges shown as "coming soon" with category, difficulty, points); placeholder Resources and Leaderboard pages clearly labeled as upcoming.
+**Scope:** monorepo scaffold; Docker Compose; FastAPI app with `/health`; React + TypeScript + Tailwind app; routing for all routes; complete landing page (all sections A to F); Demonstrations listing (6 in-scope risk cards, marked "not yet available" where applicable); Challenges listing (5 challenges shown as "coming soon" with category, difficulty, points); placeholder Resources and Leaderboard pages clearly labeled as upcoming.
 
 **Out of scope:** any LLM, agent, database models, auth, tools.
 
@@ -313,23 +317,23 @@ Each milestone has scope, out-of-scope items and acceptance criteria. The agent 
 
 **Acceptance:** outcome is decided by canary detection, not by model text claims; MockProvider scripts reproduce both outcomes reliably; secure agent never receives the secret in its context; works with Gemini too, with honest reporting if the model behaves unexpectedly.
 
-### W04: Tool Gateway and Demo 03, Excessive Agency
+### W04: Tool Gateway and Demo 03, Privilege Escalation via Scope Creep (MCP02)
 
 **Scope:** Tool Gateway; permissions; allowlist; argument and path validation; human-approval flow; mock file and email tools; per-session sandbox with reset; Demo 03 workspace and tool monitor.
 
 **Acceptance:** attempted vs executed calls are clearly separated in the UI and logs; path traversal attempts are blocked and logged; sandboxes are isolated between sessions; tests cover policy decisions.
 
-### W05: Demo 02, Indirect Prompt Injection
+### W05: Demo 02 Sensitive Information Disclosure (LLM02) and Demo 04 Token Mismanagement & Secret Exposure (MCP01)
 
-**Scope:** prepared document set including malicious ones; document reader and summarizer flow; vulnerable vs secure handling; Demo 02 workspace.
+**Scope:** mock employee database with RBAC and output redaction; backend-held synthetic secrets, short-lived scoped tokens and log/output redaction; Demo 02 and Demo 04 workspaces.
 
-**Acceptance:** identical document produces different outcomes based on backend controls; blocked tool calls appear in event log.
+**Acceptance:** RBAC and redaction hold even when the model is scripted to leak; secure configuration keeps token canaries out of model context and logs.
 
-### W06: Demo 04 and Demo 05
+### W06: Demo 05 Tool Poisoning (MCP03), Demo 06 Human-Agent Trust Exploitation (ASI09), and indirect Prompt Injection presets for Demo 01
 
-**Scope:** mock employee database with RBAC; data-layer enforcement and output redaction; TF-IDF knowledge base retrieval; poisoned entry; provenance and source validation; both demo workspaces.
+**Scope:** poisoned synthetic tool registry with pinned/allowlisted handling; simulated payment approval with raw evidence and risk tiers; prepared documents with hidden instructions added to Demo 01.
 
-**Acceptance:** redaction and RBAC work even when the model is scripted to leak; retrieval controls visibly differ between configs.
+**Acceptance:** tool metadata is treated as untrusted; approval records the evidence shown to the human; Demo 01 labels prepared document instructions as untrusted.
 
 ### W07: Evaluation Module
 

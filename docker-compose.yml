@@ -7,7 +7,7 @@ services:
     environment:
       LLM_PROVIDER: ${LLM_PROVIDER:-mock}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
       MOCK_SCRIPT: ${MOCK_SCRIPT:-echo}
       DATABASE_URL: sqlite:////data/agentshield.db
       MAX_INPUT_LENGTH: ${MAX_INPUT_LENGTH:-4000}

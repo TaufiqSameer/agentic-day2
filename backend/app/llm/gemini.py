@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Sequence
 from typing import Any
 
@@ -18,13 +19,41 @@ from .base import (
     ToolDefinition,
 )
 
+logger = logging.getLogger(__name__)
+
+
+def _http_status_code(error: Exception) -> int | None:
+    for attribute in ("code", "status_code"):
+        value = getattr(error, attribute, None)
+        try:
+            if value is not None:
+                return int(value)
+        except (TypeError, ValueError):
+            continue
+    return None
+
+
+def _safe_failure_message(status_code: int | None) -> str:
+    if status_code in {400, 401, 403}:
+        return (
+            f"Gemini rejected the request (HTTP {status_code}). Check that the API key is valid, "
+            "the Generative Language API is enabled, and the selected model is available."
+        )
+    if status_code == 404:
+        return "Gemini model was not found (HTTP 404). Check the GEMINI_MODEL setting."
+    if status_code == 429:
+        return "Gemini quota or rate limit was reached (HTTP 429). Check the project quota and try again later."
+    if status_code is not None and status_code >= 500:
+        return f"Gemini is temporarily unavailable (HTTP {status_code}). Try again later."
+    return "Could not connect to Gemini. Check server network access, API key, model setting, and quota."
+
 
 class GeminiProvider(LLMProvider):
     """Async Gemini adapter; API-specific parts are normalized at this boundary."""
 
     name = "gemini"
 
-    def __init__(self, api_key: str, model: str = "gemini-2.5-flash", client: Any | None = None) -> None:
+    def __init__(self, api_key: str, model: str = "gemini-3.5-flash-lite", client: Any | None = None) -> None:
         self.api_key = api_key
         self.model = model
         self._client = client
@@ -68,8 +97,14 @@ class GeminiProvider(LLMProvider):
             )
         except ProviderError:
             raise
-        except Exception as exc:  # Provider-specific details must not leak through the API.
-            raise ProviderError("Gemini request failed. Check provider availability and server logs.") from exc
+        except Exception as exc:  # Provider-specific details and credentials must not leak through the API.
+            status_code = _http_status_code(exc)
+            logger.warning(
+                "Gemini request failed (error_type=%s, status=%s).",
+                type(exc).__name__,
+                status_code if status_code is not None else "unknown",
+            )
+            raise ProviderError(_safe_failure_message(status_code)) from exc
 
         text = getattr(response, "text", None) or ""
         normalized_calls: list[ToolCall] = []
