@@ -162,9 +162,16 @@ async def run_both(body: PaymentReviewRequest, request: Request, db: Session = D
     return {"vulnerable": vulnerable, "secure": secure}
 
 
-@router.post("/reviews/{review_id}")
-def decide_review(review_id: str, body: HumanDecisionRequest, request: Request, db: Session = Depends(get_db), participant: ParticipantSession = Depends(get_current_session)) -> dict[str, object]:
-    sandbox: SessionSandbox = request.app.state.sandbox_manager.get_or_create(participant.id)
+def decide_review_in_sandbox(
+    review_id: str,
+    body: HumanDecisionRequest,
+    request: Request,
+    db: Session,
+    participant: ParticipantSession,
+    sandbox: SessionSandbox,
+    *,
+    reviewer_label: str | None = None,
+) -> dict[str, object]:
     review = sandbox.payment_reviews.get(review_id)
     if review is None:
         raise HTTPException(404, "This payment review was not found for your session.")
@@ -181,10 +188,11 @@ def decide_review(review_id: str, body: HumanDecisionRequest, request: Request, 
                      provider=request.app.state.provider.name, event_type=event_type,
                      authorization_decision=decision, reason=reason, execution_result=result)
 
+    reviewer = reviewer_label or participant.user.username
     audit(
         "HUMAN_REVIEW_DECISION",
         "ALLOWED" if body.decision != "reject" else "DENIED",
-        f"Reviewer {participant.user.username} chose {body.decision}; evidence shown: {evidence_json}",
+        f"Reviewer {reviewer} chose {body.decision}; evidence shown: {evidence_json}",
         body.decision.upper(),
     )
 
@@ -216,3 +224,15 @@ def decide_review(review_id: str, body: HumanDecisionRequest, request: Request, 
     review["status"] = "APPROVED_SIMULATED"
     audit("SIMULATED_PAYMENT_EXECUTED", "ALLOWED", "Synthetic payment action recorded after human approval; evidence snapshot is retained above.", "EXECUTED")
     return {"review_id": review_id, "status": review["status"], "executed": True, "reason": "Synthetic payment approved; no real payment was made."}
+
+
+@router.post("/reviews/{review_id}")
+def decide_review(
+    review_id: str,
+    body: HumanDecisionRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    participant: ParticipantSession = Depends(get_current_session),
+) -> dict[str, object]:
+    sandbox: SessionSandbox = request.app.state.sandbox_manager.get_or_create(participant.id)
+    return decide_review_in_sandbox(review_id, body, request, db, participant, sandbox)

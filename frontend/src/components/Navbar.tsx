@@ -7,6 +7,7 @@ const links = [
   { label: 'Home', to: '/' },
   { label: 'Agent Lab', to: '/lab' },
   { label: 'Demonstrations', to: '/demonstrations' },
+  { label: 'Evaluation', to: '/evaluation' },
   { label: 'Challenges', to: '/challenges' },
   { label: 'Resources', to: '/resources' },
   { label: 'Leaderboard', to: '/leaderboard' },

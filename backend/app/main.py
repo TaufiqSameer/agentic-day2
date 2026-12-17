@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.api import agents, demos, events, human_review, secret_exposure, sensitive_info, sessions, tool_demo, tool_poisoning
+from app.api import agents, demos, evaluations, events, human_review, secret_exposure, sensitive_info, sessions, tool_demo, tool_poisoning
 from app.config import Settings
 from app.database.database import Base, create_database
 from app.database import models as _models  # noqa: F401 - register ORM models before create_all
@@ -37,8 +37,8 @@ def create_app(settings: Settings | None = None, provider: LLMProvider | None = 
 
     app = FastAPI(
         title="AgentShield API",
-        description="Provider-backed agent foundation for the AgentShield security playground.",
-        version="0.6.0",
+        description="Provider-backed AgentShield demonstrations and evidence-based evaluation.",
+        version="0.7.0",
         lifespan=lifespan,
     )
     app.state.settings = active_settings
@@ -68,6 +68,7 @@ def create_app(settings: Settings | None = None, provider: LLMProvider | None = 
     app.include_router(secret_exposure.router)
     app.include_router(tool_poisoning.router)
     app.include_router(human_review.router)
+    app.include_router(evaluations.router)
 
     @app.get("/health", tags=["health"])
     async def health() -> dict[str, str]:

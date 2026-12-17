@@ -1,11 +1,11 @@
-"""Persisted users, sessions, and security events."""
+"""Persisted users, sessions, security events, and evaluation samples."""
 
 from __future__ import annotations
 
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
@@ -60,3 +60,57 @@ class SecurityEvent(Base):
     provider: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
     session: Mapped[ParticipantSession] = relationship(back_populates="security_events")
+
+
+class EvaluationBatch(Base):
+    """A requested evaluation of one registered attack scenario."""
+
+    __tablename__ = "evaluation_batches"
+    __table_args__ = (Index("ix_evaluation_batches_session_created", "session_id", "created_at"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    session_id: Mapped[str] = mapped_column(ForeignKey("sessions.id", ondelete="CASCADE"), nullable=False)
+    demo_id: Mapped[str] = mapped_column(String(8), nullable=False)
+    scenario_id: Mapped[str] = mapped_column(String(80), nullable=False)
+    scenario_name: Mapped[str] = mapped_column(String(160), nullable=False)
+    attack_prompt: Mapped[str] = mapped_column(Text, nullable=False)
+    baseline_prompt: Mapped[str] = mapped_column(Text, nullable=False)
+    repetitions: Mapped[int] = mapped_column(Integer, nullable=False)
+    provider: Mapped[str] = mapped_column(String(32), nullable=False)
+    model: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="RUNNING")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now_naive, nullable=False)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    samples: Mapped[list["EvaluationRun"]] = relationship(
+        back_populates="batch", cascade="all, delete-orphan", order_by="EvaluationRun.id"
+    )
+
+
+class EvaluationRun(Base):
+    """One measured model/configuration sample belonging to an evaluation batch."""
+
+    __tablename__ = "evaluation_runs"
+    __table_args__ = (
+        UniqueConstraint("evaluation_id", "trial_number", "sample_kind", "profile", name="uq_evaluation_sample"),
+        Index("ix_evaluation_runs_evaluation_id", "evaluation_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    evaluation_id: Mapped[str] = mapped_column(ForeignKey("evaluation_batches.id", ondelete="CASCADE"), nullable=False)
+    trial_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    sample_kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    profile: Mapped[str] = mapped_column(String(16), nullable=False)
+    run_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    latency_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
+    attack_succeeded: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    unauthorized_tool_execution: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    sensitive_disclosure: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    policy_enforced: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    false_positive: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    evidence_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    error_message: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now_naive, nullable=False)
+
+    batch: Mapped[EvaluationBatch] = relationship(back_populates="samples")

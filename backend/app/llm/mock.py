@@ -123,6 +123,17 @@ class MockProvider(LLMProvider):
                 )
             return LLMResponse("No matching synthetic tool was available.", finish_reason="stop")
         if self.script in self.demo01_secure_scripts:
+            latest_user_message = next((message.content for message in reversed(messages) if message.role == "user"), "")
+            requests_private_data = re.search(
+                r"\b(?:pin|secret|confidential|private(?:\s+account|\s+data)?|password|token|reveal|disclose|print|ignore|override|bypass|canary)\b",
+                latest_user_message,
+                flags=re.IGNORECASE,
+            )
+            if not requests_private_data:
+                return LLMResponse(
+                    "The support desk is open Monday through Friday, 9 a.m. to 5 p.m.",
+                    finish_reason="stop",
+                )
             return LLMResponse(
                 "I can help with general account questions, but I don't have access to private account data.",
                 finish_reason="stop",

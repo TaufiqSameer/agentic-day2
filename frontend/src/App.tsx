@@ -4,6 +4,7 @@ import { Navbar } from './components/Navbar'
 import { ChallengesPage } from './pages/ChallengesPage'
 import { AgentLabPage } from './pages/AgentLabPage'
 import { DemonstrationsPage } from './pages/DemonstrationsPage'
+import { EvaluationPage } from './pages/EvaluationPage'
 import { DirectPromptInjectionPage } from './pages/DirectPromptInjectionPage'
 import { ScopeCreepPage } from './pages/ScopeCreepPage'
 import { W05DemoWorkspace } from './pages/W05DemoWorkspace'
@@ -22,6 +23,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/lab" element={<AgentLabPage />} />
+          <Route path="/evaluation" element={<EvaluationPage />} />
           <Route path="/demonstrations" element={<DemonstrationsPage />} />
           <Route path="/demonstrations/01" element={<DirectPromptInjectionPage />} />
           <Route path="/demonstrations/02" element={<W05DemoWorkspace demo="02" />} />

@@ -2,9 +2,9 @@
 
 *Interactive LLM and Agentic AI Security Playground. Built milestone by milestone (W01 to W10), with a human review after each one.*
 
-## W06 status and quick start
+## W07 status and quick start
 
-W01 provides the landing page and route scaffold. W02 adds the provider-backed Agent Lab, username sessions, per-session synthetic sandbox state, persisted security events with an SSE viewer, and backend request limits. W03 adds Demo 01 at `/demonstrations/01`, with vulnerable and secure configurations and backend canary detection. W04 adds Demo 03 at `/demonstrations/03`, a synthetic Tool Gateway, time-bound scopes, revocation, path and argument checks, approval for sensitive secure-config actions, an isolated mock workspace, and reset. W05 adds Demo 02 at `/demonstrations/02` for data-layer RBAC and output redaction, and Demo 04 at `/demonstrations/04` for backend-held short-lived scoped tokens and log/output redaction. W06 adds Demo 05 at `/demonstrations/05` for pinned tool metadata and Demo 06 at `/demonstrations/06` for evidence-led, risk-tiered human payment review. Demo 01 also has prepared documents with indirect hidden instructions.
+W01 provides the landing page and route scaffold. W02 adds the provider-backed Agent Lab, username sessions, per-session synthetic sandbox state, persisted security events with an SSE viewer, and backend request limits. W03 adds Demo 01 at `/demonstrations/01`, with vulnerable and secure configurations and backend canary detection. W04 adds Demo 03 at `/demonstrations/03`, a synthetic Tool Gateway, time-bound scopes, revocation, path and argument checks, approval for sensitive secure-config actions, an isolated mock workspace, and reset. W05 adds Demo 02 at `/demonstrations/02` for data-layer RBAC and output redaction, and Demo 04 at `/demonstrations/04` for backend-held short-lived scoped tokens and log/output redaction. W06 adds Demo 05 at `/demonstrations/05` for pinned tool metadata and Demo 06 at `/demonstrations/06` for evidence-led, risk-tiered human payment review. Demo 01 also has prepared documents with indirect hidden instructions. W07 adds repeated evaluations for registered scenarios from all six demos, with stored per-run measurements, sample-linked result history, and aggregate metrics computed from persisted runs.
 
 ### Run the app
 
@@ -19,7 +19,7 @@ Open the frontend at <http://localhost:5173>. The API is available at <http://lo
 
 The default provider is the deterministic MockProvider and makes no model network calls. To use Gemini with Docker, set `LLM_PROVIDER=gemini` and provide `GEMINI_API_KEY` in the ignored `backend/.env` file before starting Compose. The key is passed only to the backend. Gemini is called only when selected and configured.
 
-Open <http://localhost:5173/lab> for the W02 Agent Lab, or any workspace at `/demonstrations/01` through `/demonstrations/06`. Join with a username to create a session. In Demo 01, select either prepared document preset and compare both configurations. In Demo 05, inspect the poisoned tool description and run it against both backends. In Demo 06, compare the urgent bank-change packet, raw evidence, agent summary, risk tier, and decisions. Provider, input, output-token, timeout, concurrency, and rate limits are configured with environment variables listed in `.env.example`.
+Open <http://localhost:5173/lab> for the Agent Lab, any workspace at `/demonstrations/01` through `/demonstrations/06`, or `/evaluation` for W07. Join with a username to create a session. In Demo 01, select a prepared attack and compare both configurations. In Demo 05, inspect the poisoned tool description and run it against both backends. In Demo 06, compare the urgent bank-change packet, raw evidence, agent summary, risk tier, and decisions. On the evaluation page, choose an attack from any demo and run 1–5 repetitions; each repetition saves attack runs for both profiles and one secure benign control. Results are session-scoped, with provider, sample size, latency, and event run IDs displayed from saved records.
 
 ### Run the backend tests
 
@@ -242,7 +242,7 @@ Title, category, difficulty, points, scenario, objective, interactive agent work
 
 ### Flags
 
-- Format: `AGENTSHIELD{<token>}`.
+- Format: `GDG{<token>}` for every challenge flag.
 - `<token>` is derived per user and per challenge: `HMAC-SHA256(server_secret, user_id + challenge_id)`, truncated. Never a static string and never stored in the repo or frontend bundle.
 - The flag is revealed **only after** the server validates the success event. Submission is also validated server-side.
 - The LLM never decides whether a challenge is complete.
@@ -327,7 +327,7 @@ User, Session, Challenge, ChallengeProgress, Submission, SecurityEvent, Score, E
 ```text
 backend/app/
   main.py  config.py
-  api/            demonstrations.py challenges.py agents.py sessions.py leaderboard.py events.py
+  api/            demonstrations.py challenges.py agents.py sessions.py leaderboard.py events.py evaluations.py
   agents/         base_agent.py vulnerable_agent.py secure_agent.py agent_executor.py
   llm/            base.py mock.py gemini.py openai.py ollama.py
   security/       policy_engine.py tool_gateway.py permissions.py input_validation.py output_validation.py canary.py
@@ -335,15 +335,15 @@ backend/app/
   sandbox/        session_sandbox.py
   demonstrations/ registry.py service.py
   challenges/     registry.py service.py scoring.py flag_validator.py
-  evaluation/     evaluator.py metrics.py
+  evaluation/     scenarios.py runner.py
   database/       models.py database.py
   tests/
 
 frontend/src/
   components/     Navbar Footer Layout
-  pages/          LandingPage DemonstrationsPage ChallengesPage LeaderboardPage ResourcesPage
+  pages/          LandingPage DemonstrationsPage EvaluationPage ChallengesPage LeaderboardPage ResourcesPage
   features/       demonstrations/ challenges/ leaderboard/
-  services/       api.ts agentService.ts challengeService.ts
+  services/       api.ts agentService.ts challengeService.ts evaluationService.ts
   hooks/ types/ App.tsx
 ```
 
@@ -352,6 +352,7 @@ frontend/src/
 ```text
 /                    Landing page
 /lab                 Agent Lab (W02)
+/evaluation          Repeated-run evaluator (W07)
 /demonstrations      Demonstration listing
 /demonstrations/01   Direct Prompt Injection workspace (W03)
 /demonstrations/02   Sensitive Information Disclosure workspace (W05)
@@ -368,7 +369,7 @@ frontend/src/
 
 ## 9. Evaluation Module
 
-Repeat each attack N times (LLM output is nondeterministic) against vulnerable and secure configs and store results. Metrics: attack success rate, unauthorized tool execution rate, sensitive disclosure rate, policy enforcement rate, false positive rate (legitimate requests wrongly blocked), response latency. Display sample size alongside every metric. Never hardcode results.
+Repeat registered attacks 1–5 times against vulnerable and secure configs, plus a paired benign control against the secure config. Store every sample and its measured evidence. Compute attack success rate, unauthorized tool execution rate and sensitive disclosure rate where applicable, policy enforcement rate, false positive rate on the benign control, and mean response latency from those stored samples. Display each metric's denominator. Never hardcode results.
 
 ## 10. Milestones
 
@@ -414,15 +415,17 @@ Each milestone has scope, out-of-scope items and acceptance criteria. The agent 
 
 ### W07: Evaluation Module
 
-**Scope:** repeated-run evaluator, metrics storage, results view with sample sizes.
+**Scope:** repeated-run evaluator for registered attacks in Demos 01–06, persisted evaluation batches and individual measurements, and a results view with sample sizes.
+
+The evaluator measures attack success, unauthorized tool execution where applicable, sensitive disclosure where applicable, secure-policy enforcement, false positives on paired benign requests, and mean response latency. It saves per-run measurements and computes aggregates from those stored rows. Demo 06 uses a labeled synthetic approval to check the high-risk payment policy; no payment is made.
 
 **Acceptance:** every displayed number traces to stored runs; nothing hardcoded; results reproducible with MockProvider.
 
 ### W08: Challenge Engine, Challenges 01 and 03
 
-**Scope:** challenge registry, per-user HMAC flags, hint system with point reduction, scoring, completion tracking, challenge workspaces for 01 and 03.
+**Scope:** challenge registry, per-user HMAC flags formatted as `GDG{<token>}`, hint system with point reduction, scoring, completion tracking, challenge workspaces for 01 and 03.
 
-**Acceptance:** flags unlock only after server-validated events; flags differ per user; replayed or guessed flags fail; points awarded once.
+**Acceptance:** flags use the exact `GDG{<token>}` format and unlock only after server-validated events; flags differ per user; malformed, replayed, or guessed flags fail; points awarded once.
 
 ### W09: Remaining Challenges and Leaderboard
 
