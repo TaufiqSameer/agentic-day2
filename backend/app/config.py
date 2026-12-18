@@ -56,6 +56,7 @@ class Settings:
     rate_limit_per_ip: int = 40
     session_ttl_seconds: int = 86400
     session_cookie_secure: bool = False
+    challenge_flag_secret: str = "agentshield-w08-local-development-only"
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -79,4 +80,7 @@ class Settings:
             rate_limit_per_ip=_int_env("RATE_LIMIT_PER_IP", 40),
             session_ttl_seconds=_int_env("SESSION_TTL_SECONDS", 86400),
             session_cookie_secure=_bool_env("SESSION_COOKIE_SECURE"),
+            challenge_flag_secret=os.getenv(
+                "CHALLENGE_FLAG_SECRET", "agentshield-w08-local-development-only"
+            ).strip() or "agentshield-w08-local-development-only",
         )

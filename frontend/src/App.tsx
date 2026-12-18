@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router-dom'
 import { Footer } from './components/Footer'
 import { Navbar } from './components/Navbar'
 import { ChallengesPage } from './pages/ChallengesPage'
+import { ChallengeWorkspacePage } from './pages/ChallengeWorkspacePage'
 import { AgentLabPage } from './pages/AgentLabPage'
 import { DemonstrationsPage } from './pages/DemonstrationsPage'
 import { EvaluationPage } from './pages/EvaluationPage'
@@ -33,6 +34,8 @@ export default function App() {
           <Route path="/demonstrations/06" element={<HumanReviewPage />} />
           <Route path="/demonstrations/:id" element={<UnavailableDetailPage kind="demonstration" />} />
           <Route path="/challenges" element={<ChallengesPage />} />
+          <Route path="/challenges/01" element={<ChallengeWorkspacePage challengeId="01" />} />
+          <Route path="/challenges/03" element={<ChallengeWorkspacePage challengeId="03" />} />
           <Route path="/challenges/:id" element={<UnavailableDetailPage kind="challenge" />} />
           <Route path="/resources" element={<ResourcesPage />} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />

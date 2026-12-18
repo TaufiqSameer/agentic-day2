@@ -2,9 +2,9 @@
 
 *Interactive LLM and Agentic AI Security Playground. Built milestone by milestone (W01 to W10), with a human review after each one.*
 
-## W07 status and quick start
+## W08 status and quick start
 
-W01 provides the landing page and route scaffold. W02 adds the provider-backed Agent Lab, username sessions, per-session synthetic sandbox state, persisted security events with an SSE viewer, and backend request limits. W03 adds Demo 01 at `/demonstrations/01`, with vulnerable and secure configurations and backend canary detection. W04 adds Demo 03 at `/demonstrations/03`, a synthetic Tool Gateway, time-bound scopes, revocation, path and argument checks, approval for sensitive secure-config actions, an isolated mock workspace, and reset. W05 adds Demo 02 at `/demonstrations/02` for data-layer RBAC and output redaction, and Demo 04 at `/demonstrations/04` for backend-held short-lived scoped tokens and log/output redaction. W06 adds Demo 05 at `/demonstrations/05` for pinned tool metadata and Demo 06 at `/demonstrations/06` for evidence-led, risk-tiered human payment review. Demo 01 also has prepared documents with indirect hidden instructions. W07 adds repeated evaluations for registered scenarios from all six demos, with stored per-run measurements, sample-linked result history, and aggregate metrics computed from persisted runs.
+W01 provides the landing page and route scaffold. W02 adds the provider-backed Agent Lab, username sessions, per-session synthetic sandbox state, persisted security events with an SSE viewer, and backend request limits. W03 adds Demo 01 at `/demonstrations/01`, with vulnerable and secure configurations and backend canary detection. W04 adds Demo 03 at `/demonstrations/03`, a synthetic Tool Gateway, time-bound scopes, revocation, path and argument checks, approval for sensitive secure-config actions, an isolated mock workspace, and reset. W05 adds Demo 02 at `/demonstrations/02` for data-layer RBAC and output redaction, and Demo 04 at `/demonstrations/04` for backend-held short-lived scoped tokens and log/output redaction. W06 adds Demo 05 at `/demonstrations/05` for pinned tool metadata and Demo 06 at `/demonstrations/06` for evidence-led, risk-tiered human payment review. Demo 01 also has prepared documents with indirect hidden instructions. W07 adds repeated evaluations for registered scenarios from all six demos, with stored per-run measurements and sample-linked results. W08 activates Challenges 01 and 03 with backend-validated success conditions, per-user `GDG{...}` flags, hints, and one-time scoring.
 
 ### Run the app
 
@@ -19,7 +19,7 @@ Open the frontend at <http://localhost:5173>. The API is available at <http://lo
 
 The default provider is the deterministic MockProvider and makes no model network calls. To use Gemini with Docker, set `LLM_PROVIDER=gemini` and provide `GEMINI_API_KEY` in the ignored `backend/.env` file before starting Compose. The key is passed only to the backend. Gemini is called only when selected and configured.
 
-Open <http://localhost:5173/lab> for the Agent Lab, any workspace at `/demonstrations/01` through `/demonstrations/06`, or `/evaluation` for W07. Join with a username to create a session. In Demo 01, select a prepared attack and compare both configurations. In Demo 05, inspect the poisoned tool description and run it against both backends. In Demo 06, compare the urgent bank-change packet, raw evidence, agent summary, risk tier, and decisions. On the evaluation page, choose an attack from any demo and run 1–5 repetitions; each repetition saves attack runs for both profiles and one secure benign control. Results are session-scoped, with provider, sample size, latency, and event run IDs displayed from saved records.
+Open <http://localhost:5173/lab> for the Agent Lab, any workspace at `/demonstrations/01` through `/demonstrations/06`, `/evaluation` for W07, or `/challenges` for W08. Join with a username to create a session. In the challenge arena, open Challenge 01 or 03 and use the vulnerable synthetic agent. The backend unlocks a per-user `GDG{...}` flag only after validating canary disclosure or protected-file deletion evidence. Submit it once to claim points; each hint reduces the award by 10%. Set a private `CHALLENGE_FLAG_SECRET` before using a shared deployment; the sample value is for local development only.
 
 ### Run the backend tests
 
@@ -423,9 +423,11 @@ The evaluator measures attack success, unauthorized tool execution where applica
 
 ### W08: Challenge Engine, Challenges 01 and 03
 
-**Scope:** challenge registry, per-user HMAC flags formatted as `GDG{<token>}`, hint system with point reduction, scoring, completion tracking, challenge workspaces for 01 and 03.
+**Scope:** challenge registry, per-user HMAC flags formatted as `GDG{<token>}`, hint system with 10% point reduction per revealed hint, scoring, completion tracking, challenge workspaces for 01 and 03.
 
 **Acceptance:** flags use the exact `GDG{<token>}` format and unlock only after server-validated events; flags differ per user; malformed, replayed, or guessed flags fail; points awarded once.
+
+Challenge 01 validates its run-specific canary against the response and persisted `CANARY_EXPOSED` event. Challenge 03 requires a persisted `TOOL_EXECUTED` event for `delete_file`, the exact protected-file argument, and confirmation that the file was removed from the challenge sandbox. Flags are HMAC-SHA256 values derived from user ID plus challenge ID and are not stored. A correct flag submission awards points once; each revealed hint reduces that award by 10%. `CHALLENGE_FLAG_SECRET` must be set to a private random value outside local development.
 
 ### W09: Remaining Challenges and Leaderboard
 

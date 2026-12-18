@@ -114,3 +114,25 @@ class EvaluationRun(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now_naive, nullable=False)
 
     batch: Mapped[EvaluationBatch] = relationship(back_populates="samples")
+
+
+class ChallengeProgress(Base):
+    """Per-user challenge state, hint usage, and one-time score award."""
+
+    __tablename__ = "challenge_progress"
+    __table_args__ = (
+        UniqueConstraint("user_id", "challenge_id", name="uq_challenge_progress_user_challenge"),
+        Index("ix_challenge_progress_user_id", "user_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    challenge_id: Mapped[str] = mapped_column(String(8), nullable=False)
+    canary: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    hints_used: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    success_run_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    success_detected_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    flag_submitted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    points_awarded: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now_naive, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now_naive, onupdate=utc_now_naive, nullable=False)

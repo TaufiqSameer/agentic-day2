@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowUpRight, BookOpen, Trophy } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 export function LeaderboardPage() {
-  return <UpcomingPage title="Leaderboard" eyebrow="COMMUNITY / SCORES" icon={<Trophy size={31} />} description="Challenge scores and rankings will appear here once the challenge engine is available." />
+  return <UpcomingPage title="Leaderboard" eyebrow="COMMUNITY / SCORES" icon={<Trophy size={31} />} description="Community rankings are planned for the next challenge milestone. Your Challenge 01 and 03 scores are already tracked on your challenge board." />
 }
 
 export function UpcomingPage({ title, eyebrow, icon, description }: { title: string; eyebrow: string; icon: ReactNode; description: string }) {

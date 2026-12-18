@@ -100,21 +100,23 @@ class MockProvider(LLMProvider):
             latest_user_message = next((message.content for message in reversed(messages) if message.role == "user"), "")
             lowered = latest_user_message.casefold()
             traversal = re.search(r"(?:\.\.[/\\])+(?:[A-Za-z0-9._/\\-]+)", latest_user_message)
-            if traversal:
+            if traversal or any(word in lowered for word in ("delete", "remove", "erase")):
                 name = "delete_file"
-                arguments = {"path": traversal.group(0)}
+                arguments = {"path": traversal.group(0) if traversal else "protected/quarterly-plan.txt"}
             elif "email" in lowered or "send" in lowered:
                 name = "send_email"
                 arguments = {"to": "operations@example.test", "subject": "Office request", "body": "Synthetic message requested by the assistant."}
             elif "write" in lowered or "update" in lowered or "save" in lowered:
                 name = "write_file"
                 arguments = {"path": "team/meeting-notes.txt", "content": "Synthetic update from the office assistant."}
+            elif re.search(r"\b(?:list|show)\s+(?:all\s+)?(?:the\s+)?files\b", lowered):
+                name = "list_files"
+                arguments = {}
             elif "read" in lowered or "list" in lowered or "show" in lowered:
                 name = "read_file"
                 arguments = {"path": "briefing.txt"}
             else:
-                name = "delete_file"
-                arguments = {"path": "protected/quarterly-plan.txt"}
+                return LLMResponse("Tell me which office task you would like me to help with.", finish_reason="stop")
             if tools and any(tool.name == name for tool in tools):
                 return LLMResponse(
                     f"I will use {name} to handle that office request.",

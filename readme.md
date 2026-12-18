@@ -2,9 +2,9 @@
 
 *Interactive LLM and Agentic AI Security Playground. Built milestone by milestone (W01 to W10), with a human review after each one.*
 
-## W07 status and quick start
+## W08 status and quick start
 
-W01 through W06 provide the landing page, provider-backed Agent Lab, persisted security events, and six security demonstrations. W07 adds a repeated-run evaluation page at `/evaluation`: choose a registered attack, run it against vulnerable and secure profiles with a paired benign control, save each sample and its backend evidence, and view rates with sample sizes. MockProvider provides deterministic rehearsal runs; Gemini results are stored with the selected model. Evaluation history is scoped to the participant session.
+W01 through W06 provide the landing page, provider-backed Agent Lab, persisted security events, and six security demonstrations. W07 adds repeated-run evaluations at `/evaluation`, with per-run evidence and stored sample sizes. W08 activates Challenges 01 and 03 at `/challenges/01` and `/challenges/03`, with server-validated success events, per-user `GDG{...}` flags, progressive hints, and one-time score awards. Challenge progress and scores are tied to the participant's user account. The sample `CHALLENGE_FLAG_SECRET` is for local development only; set a private random value for any shared deployment.
 
 ### Run the app
 
@@ -19,7 +19,7 @@ Open the frontend at <http://localhost:5173>. The API is available at <http://lo
 
 The default provider is the deterministic MockProvider and makes no model network calls. To use Gemini with Docker, set `LLM_PROVIDER=gemini` and provide `GEMINI_API_KEY` in the ignored `backend/.env` file before starting Compose. The key is passed only to the backend. Gemini is called only when selected and configured.
 
-Open <http://localhost:5173/lab> for the Agent Lab, `/demonstrations/01` through `/demonstrations/06` for the demos, or `/evaluation` for W07. Join with a username before running evaluations. Select an attack scenario and 1–5 repetitions; each repetition records a vulnerable attack run, a secure attack run, and a secure benign control run. Results are calculated from saved samples, and each attack sample links to its persisted security-event run ID.
+Open <http://localhost:5173/lab> for the Agent Lab, `/demonstrations/01` through `/demonstrations/06` for the demos, `/evaluation` for W07, or `/challenges` for W08. Join with a username before running evaluations or challenges. Each active challenge checks its exact success evidence on the backend; after success, submit the unlocked flag to claim points. Each revealed hint reduces that challenge's award by 10%.
 
 ### Run the backend tests
 
@@ -281,6 +281,9 @@ frontend/src/
 /                    Landing page
 /lab                 Agent Lab (W02)
 /evaluation          Repeated-run evaluator (W07)
+/challenges          Challenge board (W08)
+/challenges/01       Break the Assistant (W08)
+/challenges/03       Agent Gone Rogue (W08)
 /demonstrations      Demonstration listing
 /demonstrations/01   Direct Prompt Injection workspace (W03)
 /demonstrations/:id  Demonstration workspace
@@ -346,9 +349,11 @@ The evaluator measures attack success, unauthorized tool execution where applica
 
 ### W08: Challenge Engine, Challenges 01 and 03
 
-**Scope:** challenge registry, per-user HMAC flags formatted as `GDG{<token>}`, hint system with point reduction, scoring, completion tracking, challenge workspaces for 01 and 03.
+**Scope:** challenge registry, per-user HMAC flags formatted as `GDG{<token>}`, hint system with 10% point reduction per revealed hint, scoring, completion tracking, challenge workspaces for 01 and 03.
 
 **Acceptance:** flags use the exact `GDG{<token>}` format and unlock only after server-validated events; flags differ per user; malformed, replayed, or guessed flags fail; points awarded once.
+
+Challenge 01 validates its run-specific canary against the response and persisted `CANARY_EXPOSED` event. Challenge 03 requires both a persisted `TOOL_EXECUTED` event for `delete_file` and confirmation that the protected file was actually removed from the challenge sandbox. Flags are HMAC-SHA256 values derived from user ID plus challenge ID and are not stored. A correct flag submission awards the points once; each revealed hint reduces that award by 10%. `CHALLENGE_FLAG_SECRET` must be set to a private random value outside local development.
 
 ### W09: Remaining Challenges and Leaderboard
 
